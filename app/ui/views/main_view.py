@@ -1,28 +1,47 @@
 import customtkinter as ctk
 
+from app.services.auth_service import sesion
+from app.services.carrito import Carrito
 from app.ui import theme
 from app.ui.components.sidebar import Sidebar
+from app.ui.components.widgets import error, titulo
+from app.ui.views.estadisticas_view import EstadisticasView
 from app.ui.views.productos_view import ProductosView
+from app.ui.views.recibo_view import ReciboView
+from app.ui.views.transacciones_view import TransaccionesView
+from app.ui.views.vender_view import VenderView
+
+# (clave de vista, texto, detalle). Las claves coinciden con PERMISOS de auth_service.
+MENU = [
+    ("vender", "Vender", "Registrar una venta"),
+    ("productos", "Productos", "Catálogo e inventario"),
+    ("transacciones", "Transacciones", "Historial y corte de caja"),
+    ("estadisticas", "Estadísticas", "Resumen de ventas"),
+]
+
+VISTAS = {
+    "vender": VenderView,
+    "productos": ProductosView,
+    "recibo": ReciboView,
+    "transacciones": TransaccionesView,
+    "estadisticas": EstadisticasView,
+}
 
 
 class MainView(ctk.CTkFrame):
-    """Pantalla principal: barra lateral + área de contenido."""
-
-    # Vistas ya construidas. Aquí se irán sumando las demás
-    # (Vender, Transacciones, Estadísticas) conforme se hagan.
-    SECCIONES = {"Productos": ProductosView}
+    """Sistema: barra lateral + área de contenido. Aquí vive el carrito de la sesión."""
 
     def __init__(self, master, on_cerrar_sesion):
         super().__init__(master, fg_color=theme.FONDO, corner_radius=0)
+        self.carrito = Carrito()
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
+        opciones = [(k, n) for k, n, _ in MENU if sesion.puede_ver(k)]
         self.sidebar = Sidebar(
-            self,
-            on_seleccionar=self.mostrar_seccion,
-            on_inicio=self.mostrar_inicio,
-            on_cerrar_sesion=on_cerrar_sesion,
-        )
+            self, opciones, on_seleccionar=self.navegar,
+            on_inicio=self.mostrar_inicio, on_cerrar_sesion=on_cerrar_sesion,
+            usuario=sesion.usuario)
         self.sidebar.grid(row=0, column=0, sticky="nsew")
 
         self.contenido = ctk.CTkFrame(self, fg_color=theme.FONDO, corner_radius=0)
@@ -34,51 +53,34 @@ class MainView(ctk.CTkFrame):
         for widget in self.contenido.winfo_children():
             widget.destroy()
 
-    def _titulo(self, texto):
-        ctk.CTkLabel(
-            self.contenido, text=texto, text_color=theme.TEXTO,
-            font=theme.fuente(24, bold=True), anchor="w",
-        ).pack(fill="x")
-
     def mostrar_inicio(self):
-        """Menú principal con los cuatro botones (HU01)."""
+        """Menú principal (HU01): solo los botones que el rol puede usar."""
         self.sidebar.marcar(None)
         self._limpiar()
-        self._titulo("Menú principal")
+        titulo(self.contenido, "Menú principal").pack(fill="x")
 
         cuadricula = ctk.CTkFrame(self.contenido, fg_color="transparent")
         cuadricula.pack(fill="both", expand=True, pady=(20, 0))
         cuadricula.grid_columnconfigure((0, 1), weight=1, uniform="col")
-        cuadricula.grid_rowconfigure((0, 1), weight=1, uniform="fila")
 
-        opciones = [
-            ("Vender", "Registrar una venta"),
-            ("Productos", "Catálogo e inventario"),
-            ("Transacciones", "Historial y corte de caja"),
-            ("Estadísticas", "Resumen de ventas"),
-        ]
-        for i, (nombre, detalle) in enumerate(opciones):
+        permitidas = [m for m in MENU if sesion.puede_ver(m[0])]
+        for i, (clave, nombre, detalle) in enumerate(permitidas):
+            cuadricula.grid_rowconfigure(i // 2, weight=1, uniform="fila")
             ctk.CTkButton(
                 cuadricula, text=f"{nombre}\n{detalle}", height=110,
                 corner_radius=12, fg_color=theme.BLANCO,
                 hover_color=theme.VINO_CLARO, text_color=theme.VINO,
                 border_width=1, border_color=theme.BORDE,
                 font=theme.fuente(20, bold=True),
-                command=lambda n=nombre: self.mostrar_seccion(n),
+                command=lambda k=clave: self.navegar(k),
             ).grid(row=i // 2, column=i % 2, padx=8, pady=8, sticky="nsew")
 
-    def mostrar_seccion(self, nombre):
-        """Carga la vista de la sección. Si aún no existe, muestra un aviso."""
-        self.sidebar.marcar(nombre)
-        self._limpiar()
-
-        vista = self.SECCIONES.get(nombre)
-        if vista:
-            vista(self.contenido).pack(fill="both", expand=True)
+    def navegar(self, clave, **datos):
+        """Abre una vista. `datos` se pasa a la vista (por ejemplo venta=...)."""
+        if not sesion.puede_ver(clave):
+            error("Tu rol no tiene permiso para abrir esta pantalla.")
             return
-
-        self._titulo(nombre)
-        ctk.CTkLabel(
-            self.contenido, text=f"Pantalla de {nombre} (en construcción)",
-            text_color=theme.TEXTO_SUAVE, font=theme.fuente(16),
-        ).pack(pady=40)
+        marcada = datos.get("volver") or ("vender" if clave == "recibo" else clave)
+        self.sidebar.marcar(marcada)
+        self._limpiar()
+        VISTAS[clave](self.contenido, self, **datos).pack(fill="both", expand=True)

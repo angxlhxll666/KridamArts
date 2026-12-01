@@ -16,10 +16,11 @@ ACENTO_SECUNDARIO = "#14595B"   # botones con borde (como en la maqueta)
 FOTO_FONDO = "#E6E9E7"
 ETIQUETA_FONDO = "#FCE9D9"
 ETIQUETA_TEXTO = "#8A3B0E"
+ERROR = "#B3261E"
+
 FUENTE = "Segoe UI"
 
 
 def fuente(size=14, bold=False):
-    """Crea una fuente. Se llama como función porque CTkFont necesita
-    que la ventana ya exista."""
+    """Crea una fuente. Es función porque CTkFont necesita que la ventana ya exista."""
     return ctk.CTkFont(family=FUENTE, size=size, weight="bold" if bold else "normal")
