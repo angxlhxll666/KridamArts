@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS ventas (
     monto_recibido DECIMAL(10,2) NOT NULL,
     cambio         DECIMAL(10,2) NOT NULL DEFAULT 0,
     estado         ENUM('Completada','Anulada') NOT NULL DEFAULT 'Completada',
+    INDEX idx_ventas_fecha (fecha),
     FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario),
     FOREIGN KEY (id_cliente) REFERENCES clientes(id_cliente)
 );
@@ -75,8 +76,3 @@ CREATE TABLE IF NOT EXISTS detalle_ventas (
     FOREIGN KEY (id_venta)    REFERENCES ventas(id_venta),
     FOREIGN KEY (id_producto) REFERENCES productos(id_producto)
 );
-
-CREATE INDEX idx_productos_categoria ON productos (id_categoria);
-CREATE INDEX idx_ventas_fecha ON ventas (fecha);
-CREATE INDEX idx_detalle_venta ON detalle_ventas (id_venta);
-CREATE INDEX idx_detalle_producto ON detalle_ventas (id_producto)
