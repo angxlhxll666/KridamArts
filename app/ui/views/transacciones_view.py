@@ -3,7 +3,11 @@ from tkinter import filedialog
 
 import customtkinter as ctk
 
-from app.services.reporte_service import corte_de_caja, listar_ventas
+from app.services.exportar import exportar_csv
+from app.services.reporte_service import (
+    COLUMNAS_INVENTARIO, COLUMNAS_MAS_VENDIDOS, COLUMNAS_VENTAS, corte_de_caja,
+    listar_ventas, productos_mas_vendidos, reporte_inventario,
+)
 from app.services.venta_service import obtener_venta
 from app.ui import theme
 from app.ui.components.widgets import (
@@ -96,6 +100,16 @@ class TransaccionesView(ctk.CTkFrame):
         boton_secundario(der, "Guardar corte (.txt)", self.guardar_corte).pack(
             fill="x", padx=16)
 
+        ctk.CTkLabel(der, text="Reportes (.csv)", text_color=theme.TEXTO,
+                     font=theme.fuente(16, bold=True), anchor="w",
+                     ).pack(fill="x", padx=16, pady=(18, 4))
+        boton_secundario(der, "Historial de ventas", self.exportar_historial).pack(
+            fill="x", padx=16, pady=(0, 6))
+        boton_secundario(der, "Inventario actual", self.exportar_inventario).pack(
+            fill="x", padx=16, pady=(0, 6))
+        boton_secundario(der, "Productos más vendidos", self.exportar_mas_vendidos).pack(
+            fill="x", padx=16)
+
         self.cargar_ventas()
         self.hacer_corte()
 
@@ -186,3 +200,39 @@ class TransaccionesView(ctk.CTkFrame):
             error("No se pudo guardar el archivo.")
             return
         aviso("Corte guardado.")
+
+    def _exportar(self, nombre, columnas, obtener):
+        try:
+            filas = obtener()
+        except ValueError as e:
+            error(str(e))
+            return
+        except ErrorBD:
+            error(MENSAJE_BD)
+            return
+        ruta = filedialog.asksaveasfilename(
+            title="Guardar reporte", defaultextension=".csv",
+            initialfile=f"{nombre}_{date.today():%Y-%m-%d}.csv",
+            filetypes=[("CSV (Excel)", "*.csv")])
+        if not ruta:
+            return
+        try:
+            exportar_csv(ruta, columnas, filas)
+        except OSError:
+            error("No se pudo guardar el archivo.")
+            return
+        aviso(f"Reporte guardado ({len(filas)} filas).")
+
+    def _rango(self):
+        return _fecha(self.desde.get()), _fecha(self.hasta.get())
+
+    def exportar_historial(self):
+        self._exportar("historial_ventas", COLUMNAS_VENTAS,
+                       lambda: listar_ventas(*self._rango()))
+
+    def exportar_inventario(self):
+        self._exportar("inventario", COLUMNAS_INVENTARIO, reporte_inventario)
+
+    def exportar_mas_vendidos(self):
+        self._exportar("mas_vendidos", COLUMNAS_MAS_VENDIDOS,
+                       lambda: productos_mas_vendidos(*self._rango()))

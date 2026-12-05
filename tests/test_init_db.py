@@ -24,6 +24,16 @@ def test_datos_de_prueba_son_solo_inserciones():
     assert all(s.startswith("INSERT") for s in sentencias)
 
 
+def test_datos_de_prueba_traen_200_productos_con_codigo_unico():
+    texto = (init_db.CARPETA / "seed.sql").read_text(encoding="utf-8")
+    sentencias = init_db.separar_sentencias(texto)
+    altas = [s for s in sentencias if s.startswith("INSERT INTO productos ")]
+    detalles = [s for s in sentencias if s.startswith("INSERT IGNORE INTO detalle_producto")]
+    assert len(altas) == 200 and len(detalles) == 200
+    codigos = [s.split("SELECT p.id_producto, '")[1].split("'")[0] for s in detalles]
+    assert len(set(codigos)) == 200
+
+
 def test_inicializar_ejecuta_esquema_y_datos_y_cierra():
     conn, cur = MagicMock(), MagicMock()
     conn.cursor.return_value = cur
