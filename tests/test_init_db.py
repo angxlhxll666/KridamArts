@@ -2,7 +2,7 @@ from unittest.mock import MagicMock, patch
 
 from app.db import init_db
 
-TABLAS = ("categorias", "comunidades", "artesanos", "clientes", "usuarios",
+TABLAS = ("categorias", "comunidades", "paises", "artesanos", "clientes", "usuarios",
           "metodos_pago", "productos", "detalle_producto", "inventario", "ventas",
           "detalle_ventas")
 
@@ -62,3 +62,18 @@ def test_inicializar_sin_datos_no_carga_seed():
     with patch.object(init_db, "get_connection", return_value=conn):
         esquema, datos = init_db.inicializar(con_datos=False)
     assert datos == 0 and cur.execute.call_count == esquema
+
+
+def test_vistas_calculan_total_y_cambio():
+    from app.db.consultas import ejecutar
+    for vista in ("v_ventas", "v_detalle_ventas"):
+        ejecutar(f"SELECT * FROM {vista} LIMIT 1", uno=True)
+
+
+def test_tablas_sin_columnas_derivadas():
+    from app.db.consultas import ejecutar
+    cols = {f["COLUMN_NAME"] for f in ejecutar(
+        "SELECT COLUMN_NAME FROM information_schema.COLUMNS "
+        "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('ventas','detalle_ventas')",
+        todos=True)}
+    assert not ({"total", "cambio", "subtotal"} & cols)

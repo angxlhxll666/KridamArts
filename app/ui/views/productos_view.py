@@ -18,16 +18,23 @@ from app.ui.components.widgets import (
 )
 
 TODAS = "Todas las categorías"
+PAGINA = 24
+ESPERA_BUSQUEDA_MS = 350
 
 
 class ProductosView(ctk.CTkFrame):
     """Productos y catálogo (HU02 a HU06). El administrador edita; el vendedor solo ve."""
+
+    limite = PAGINA
+    _espera = None
 
     def __init__(self, master, app):
         super().__init__(master, fg_color="transparent")
         self.editable = sesion.usuario is not None and sesion.usuario.es_admin
         self.categorias = []
         self.extras = {}
+        self.limite = PAGINA
+        self._espera = None
 
         encabezado = ctk.CTkFrame(self, fg_color="transparent")
         encabezado.pack(fill="x")
@@ -41,9 +48,9 @@ class ProductosView(ctk.CTkFrame):
         barra.pack(fill="x", pady=16)
         self.buscar = entrada(barra, "Buscar por nombre")
         self.buscar.pack(side="left", expand=True, fill="x")
-        self.buscar.bind("<KeyRelease>", lambda e: self.refrescar())
+        self.buscar.bind("<KeyRelease>", lambda e: self._buscar_con_espera())
         self.filtro = lista(barra, [TODAS], width=200,
-                            command=lambda v: self.refrescar())
+                            command=lambda v: self.refrescar(reiniciar=True))
         self.filtro.pack(side="left", padx=12)
         if self.editable:
             boton_secundario(barra, "Categorías", self._abrir_categorias).pack(side="left")
@@ -86,7 +93,28 @@ class ProductosView(ctk.CTkFrame):
                 return c.id
         return None
 
-    def refrescar(self):
+    def _buscar_con_espera(self):
+        if self._espera is not None:
+            self.after_cancel(self._espera)
+        self._espera = self.after(ESPERA_BUSQUEDA_MS, lambda: self.refrescar(reiniciar=True))
+
+    def destroy(self):
+        if self._espera is not None:
+            try:
+                self.after_cancel(self._espera)
+            except Exception:
+                pass
+            self._espera = None
+        super().destroy()
+
+    def _mostrar_mas(self):
+        self.limite += PAGINA
+        self.refrescar()
+
+    def refrescar(self, reiniciar=False):
+        self._espera = None
+        if reiniciar:
+            self.limite = PAGINA
         for w in self.catalogo.winfo_children():
             w.destroy()
         try:
@@ -101,9 +129,16 @@ class ProductosView(ctk.CTkFrame):
             minimo = self.extras.get(p.id, {}).get("stock_minimo", 2)
             bajo = p.existencias <= minimo
             bajos += bajo
-            ProductoCard(self.catalogo, p, bajo,
-                         self.editar if self.editable else None,
-                         ).grid(row=i // 3, column=i % 3, padx=6, pady=6, sticky="nsew")
+            if i < self.limite:
+                ProductoCard(self.catalogo, p, bajo,
+                             self.editar if self.editable else None,
+                             ).grid(row=i // 3, column=i % 3, padx=6, pady=6, sticky="nsew")
+        if len(productos) > self.limite:
+            boton_secundario(
+                self.catalogo,
+                f"Mostrar más ({min(self.limite, len(productos))} de {len(productos)})",
+                self._mostrar_mas,
+            ).grid(row=(self.limite + 2) // 3, column=0, columnspan=3, pady=12)
         if not productos:
             ctk.CTkLabel(self.catalogo, text="No hay productos que mostrar.",
                          text_color=theme.TEXTO_SUAVE, font=theme.fuente(14),

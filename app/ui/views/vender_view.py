@@ -16,6 +16,9 @@ from app.ui.components.widgets import (
 class VenderView(ctk.CTkFrame):
     """Vender (HU07 a HU10): código de barras o selección por foto, carrito y cobro."""
 
+    limite = 30
+    _espera = None
+
     def __init__(self, master, app):
         super().__init__(master, fg_color="transparent")
         self.app = app
@@ -55,7 +58,7 @@ class VenderView(ctk.CTkFrame):
                      font=theme.fuente(16, bold=True), anchor="w").pack(fill="x")
         self.buscar = entrada(interior, "Buscar por nombre")
         self.buscar.pack(fill="x", pady=(6, 8))
-        self.buscar.bind("<KeyRelease>", lambda e: self.cargar_productos())
+        self.buscar.bind("<KeyRelease>", lambda e: self._buscar_con_espera())
 
         self.tiles = ctk.CTkScrollableFrame(interior, fg_color="transparent")
         self.tiles.pack(fill="both", expand=True)
@@ -101,7 +104,28 @@ class VenderView(ctk.CTkFrame):
             side="left", expand=True, fill="x", padx=(6, 0))
 
     # ----------------------------------------------------------- productos
-    def cargar_productos(self):
+    def _buscar_con_espera(self):
+        if self._espera is not None:
+            self.after_cancel(self._espera)
+        self._espera = self.after(350, lambda: self.cargar_productos(reiniciar=True))
+
+    def destroy(self):
+        if self._espera is not None:
+            try:
+                self.after_cancel(self._espera)
+            except Exception:
+                pass
+            self._espera = None
+        super().destroy()
+
+    def _mostrar_mas(self):
+        self.limite += 30
+        self.cargar_productos()
+
+    def cargar_productos(self, reiniciar=False):
+        self._espera = None
+        if reiniciar:
+            self.limite = 30
         for w in self.tiles.winfo_children():
             w.destroy()
         try:
@@ -109,7 +133,7 @@ class VenderView(ctk.CTkFrame):
         except ErrorBD:
             error(MENSAJE_BD)
             return
-        for i, p in enumerate(productos):
+        for i, p in enumerate(productos[:self.limite]):
             nombre = p.nombre if len(p.nombre) <= 18 else p.nombre[:17] + "…"
             estado = "Agotado" if p.agotado else f"Stock: {p.existencias}"
             ctk.CTkButton(
@@ -121,6 +145,11 @@ class VenderView(ctk.CTkFrame):
                 border_width=1, border_color=theme.BORDE, font=theme.fuente(12),
                 command=lambda p=p: self.agregar(p),
             ).grid(row=i // 3, column=i % 3, padx=4, pady=4, sticky="nsew")
+        if len(productos) > self.limite:
+            boton_secundario(
+                self.tiles,
+                f"Mostrar más ({self.limite} de {len(productos)})", self._mostrar_mas,
+            ).grid(row=self.limite // 3 + 1, column=0, columnspan=3, pady=10)
         if not productos:
             ctk.CTkLabel(self.tiles, text="No hay productos que mostrar.",
                          text_color=theme.TEXTO_SUAVE, font=theme.fuente(13),

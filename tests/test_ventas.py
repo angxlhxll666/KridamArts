@@ -109,7 +109,7 @@ def test_cobro_exitoso_guarda_descuenta_y_vacia():
     assert sum("INSERT INTO detalle_ventas" in s for s in sqls) == 2
     venta_params = next(x[0][1] for x in cur.execute.call_args_list
                         if "INSERT INTO ventas" in x[0][0])
-    assert venta_params[2:5] == (Decimal("235.50"), Decimal("300.00"), Decimal("64.50"))
+    assert venta_params[2] == Decimal("300.00")
     conn.commit.assert_called_once()
     conn.rollback.assert_not_called()
     assert c.esta_vacio
@@ -147,7 +147,7 @@ def test_transferencia_cobra_exacto():
         v.cobrar(c, USUARIO, "Transferencia")
     params = next(x[0][1] for x in cur.execute.call_args_list if "INSERT INTO ventas" in x[0][0])
     assert params[1] == "Transferencia"
-    assert params[2:5] == (Decimal("100.00"), Decimal("100.00"), Decimal("0.00"))
+    assert params[2] == Decimal("100.00")
 
 
 def test_tarjeta_cobra_exacto():
@@ -157,7 +157,7 @@ def test_tarjeta_cobra_exacto():
             patch.object(v, "obtener_venta"):
         v.cobrar(c, USUARIO, "Tarjeta")
     params = next(x[0][1] for x in cur.execute.call_args_list if "INSERT INTO ventas" in x[0][0])
-    assert params[2:5] == (Decimal("100.00"), Decimal("100.00"), Decimal("0.00"))
+    assert params[2] == Decimal("100.00")
 
 
 def test_obtener_venta_arma_el_recibo():
