@@ -139,6 +139,17 @@ def test_precio_cambiado_o_producto_inactivo():
         conn.rollback.assert_called_once()
 
 
+def test_transferencia_cobra_exacto():
+    conn, cur = conexion([fila()])
+    c = carrito_con((prod(), 1))
+    with patch.object(v, "get_connection", return_value=conn), \
+            patch.object(v, "obtener_venta"):
+        v.cobrar(c, USUARIO, "Transferencia")
+    params = next(x[0][1] for x in cur.execute.call_args_list if "INSERT INTO ventas" in x[0][0])
+    assert params[1] == "Transferencia"
+    assert params[2:5] == (Decimal("100.00"), Decimal("100.00"), Decimal("0.00"))
+
+
 def test_tarjeta_cobra_exacto():
     conn, cur = conexion([fila()])
     c = carrito_con((prod(), 1))

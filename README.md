@@ -42,6 +42,8 @@ python main.py
 
 El primer comando crea la base de datos con todas sus tablas y carga productos de prueba. Para crearla sin datos de prueba se agrega `--sin-datos`. El segundo comando crea el usuario administrador con el que se inicia sesión.
 
+Si el esquema cambió respecto a una versión anterior, la base se vuelve a crear con `python -m app.db.init_db --reiniciar` (borra todos los datos) y luego se ejecuta de nuevo `python crear_admin.py`.
+
 ## Pruebas
 
 ```

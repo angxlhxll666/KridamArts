@@ -60,10 +60,11 @@ def eliminar_categoria(id_categoria: int) -> None:
 
 # ============================================================== PRODUCTOS
 _SELECT = """
-    SELECT p.id_producto, p.nombre, p.descripcion, p.precio, p.imagen,
-           p.id_categoria, c.nombre AS categoria, p.id_artesano, p.activo,
+    SELECT p.id_producto, p.nombre, p.descripcion, d.precio, d.costo, p.imagen,
+           p.id_categoria, c.nombre AS categoria, d.id_artesano, p.activo,
            COALESCE(i.cantidad, 0) AS existencias
     FROM productos p
+    JOIN detalle_producto d ON d.id_producto = p.id_producto
     JOIN categorias c ON c.id_categoria = p.id_categoria
     LEFT JOIN inventario i ON i.id_producto = p.id_producto
 """
@@ -75,7 +76,7 @@ def _a_producto(f: dict) -> Producto:
         id_categoria=f["id_categoria"], categoria=f["categoria"],
         descripcion=f["descripcion"] or "", imagen=f["imagen"],
         id_artesano=f["id_artesano"], existencias=int(f["existencias"]),
-        activo=bool(f["activo"]),
+        activo=bool(f["activo"]), costo=Decimal(str(f.get("costo") or 0)),
     )
 
 
@@ -94,17 +95,39 @@ def _validar_producto(nombre, precio, id_categoria) -> tuple[str, Decimal]:
     return nombre, precio.quantize(Decimal("0.01"))
 
 
+def _validar_costo(costo) -> Decimal:
+    if costo is None or str(costo).strip() == "":
+        return Decimal("0.00")
+    try:
+        costo = Decimal(str(costo).strip())
+    except (InvalidOperation, ValueError):
+        raise ValueError("El costo debe ser un número.") from None
+    if not costo.is_finite() or costo < 0:
+        raise ValueError("El costo no puede ser negativo.")
+    return costo.quantize(Decimal("0.01"))
+
+
 def crear_producto(nombre: str, precio, id_categoria: int, descripcion: str = "",
-                   imagen: str | None = None, id_artesano: int | None = None) -> int:
+                   imagen: str | None = None, id_artesano: int | None = None,
+                   costo=0) -> int:
     nombre, precio = _validar_producto(nombre, precio, id_categoria)
+    costo = _validar_costo(costo)
     try:
         id_producto = ejecutar(
-            "INSERT INTO productos (nombre, descripcion, precio, id_categoria, imagen, "
-            "id_artesano, activo) VALUES (%s, %s, %s, %s, %s, %s, 1)",
-            (nombre, descripcion.strip(), precio, id_categoria, imagen, id_artesano),
+            "INSERT INTO productos (nombre, descripcion, id_categoria, imagen, activo) "
+            "VALUES (%s, %s, %s, %s, 1)",
+            (nombre, (descripcion or "").strip(), id_categoria, imagen), escribir=True)
+    except IntegrityError:
+        raise ValueError("La categoría elegida no existe.") from None
+    try:
+        ejecutar(
+            "INSERT INTO detalle_producto (id_producto, costo, precio, id_artesano) "
+            "VALUES (%s, %s, %s, %s)", (id_producto, costo, precio, id_artesano),
             escribir=True)
     except IntegrityError:
-        raise ValueError("La categoría o el artesano elegido no existe.") from None
+        ejecutar("DELETE FROM productos WHERE id_producto = %s", (id_producto,),
+                 escribir=True)
+        raise ValueError("El artesano elegido no existe.") from None
     # fila de inventario en cero para que el producto aparezca con existencias
     ejecutar("INSERT INTO inventario (id_producto, cantidad) VALUES (%s, 0)",
              (id_producto,), escribir=True)
@@ -135,16 +158,21 @@ def listar_productos(texto: str = "", id_categoria: int | None = None,
 
 def actualizar_producto(id_producto: int, nombre: str, precio, id_categoria: int,
                         descripcion: str = "", imagen: str | None = None,
-                        id_artesano: int | None = None) -> None:
+                        id_artesano: int | None = None, costo=0) -> None:
     nombre, precio = _validar_producto(nombre, precio, id_categoria)
+    costo = _validar_costo(costo)
     if obtener_producto(id_producto) is None:
         raise ValueError("El producto no existe.")
     try:
         ejecutar(
-            "UPDATE productos SET nombre = %s, descripcion = %s, precio = %s, "
-            "id_categoria = %s, imagen = %s, id_artesano = %s WHERE id_producto = %s",
-            (nombre, descripcion.strip(), precio, id_categoria, imagen, id_artesano,
-             id_producto), escribir=True)
+            "UPDATE productos SET nombre = %s, descripcion = %s, id_categoria = %s, "
+            "imagen = %s WHERE id_producto = %s",
+            (nombre, (descripcion or "").strip(), id_categoria, imagen, id_producto),
+            escribir=True)
+        ejecutar(
+            "UPDATE detalle_producto SET costo = %s, precio = %s, id_artesano = %s "
+            "WHERE id_producto = %s", (costo, precio, id_artesano, id_producto),
+            escribir=True)
     except IntegrityError:
         raise ValueError("La categoría o el artesano elegido no existe.") from None
 

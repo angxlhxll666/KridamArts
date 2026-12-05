@@ -7,11 +7,18 @@ CREATE TABLE IF NOT EXISTS categorias (
     nombre       VARCHAR(60) NOT NULL UNIQUE
 );
 
+CREATE TABLE IF NOT EXISTS comunidades (
+    id_comunidad INT AUTO_INCREMENT PRIMARY KEY,
+    nombre       VARCHAR(100) NOT NULL UNIQUE
+);
+
 CREATE TABLE IF NOT EXISTS artesanos (
-    id_artesano INT AUTO_INCREMENT PRIMARY KEY,
-    nombre      VARCHAR(100) NOT NULL,
-    telefono    VARCHAR(20) NULL,
-    comunidad   VARCHAR(100) NULL
+    id_artesano  INT AUTO_INCREMENT PRIMARY KEY,
+    nombre       VARCHAR(100) NOT NULL,
+    telefono     VARCHAR(20) NULL,
+    pais         VARCHAR(60) NOT NULL DEFAULT 'México',
+    id_comunidad INT NULL,
+    FOREIGN KEY (id_comunidad) REFERENCES comunidades(id_comunidad)
 );
 
 CREATE TABLE IF NOT EXISTS clientes (
@@ -30,18 +37,29 @@ CREATE TABLE IF NOT EXISTS usuarios (
     activo          TINYINT(1)   NOT NULL DEFAULT 1
 );
 
+CREATE TABLE IF NOT EXISTS metodos_pago (
+    id_metodo_pago INT PRIMARY KEY,
+    descripcion    VARCHAR(30) NOT NULL UNIQUE
+);
+
 CREATE TABLE IF NOT EXISTS productos (
-    id_producto   INT AUTO_INCREMENT PRIMARY KEY,
+    id_producto  INT AUTO_INCREMENT PRIMARY KEY,
+    nombre       VARCHAR(100) NOT NULL,
+    descripcion  VARCHAR(255) NOT NULL DEFAULT '',
+    imagen       VARCHAR(255) NULL,
+    id_categoria INT NOT NULL,
+    activo       TINYINT(1) NOT NULL DEFAULT 1,
+    FOREIGN KEY (id_categoria) REFERENCES categorias(id_categoria)
+);
+
+CREATE TABLE IF NOT EXISTS detalle_producto (
+    id_producto   INT PRIMARY KEY,
     codigo_barras VARCHAR(50) NULL UNIQUE,
-    nombre        VARCHAR(100) NOT NULL,
-    descripcion   VARCHAR(255) NOT NULL DEFAULT '',
+    costo         DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (costo >= 0),
     precio        DECIMAL(10,2) NOT NULL CHECK (precio > 0),
-    imagen        VARCHAR(255) NULL,
-    id_categoria  INT NOT NULL,
     id_artesano   INT NULL,
-    activo        TINYINT(1) NOT NULL DEFAULT 1,
-    FOREIGN KEY (id_categoria) REFERENCES categorias(id_categoria),
-    FOREIGN KEY (id_artesano)  REFERENCES artesanos(id_artesano)
+    FOREIGN KEY (id_producto) REFERENCES productos(id_producto) ON DELETE CASCADE,
+    FOREIGN KEY (id_artesano) REFERENCES artesanos(id_artesano)
 );
 
 CREATE TABLE IF NOT EXISTS inventario (
@@ -56,14 +74,15 @@ CREATE TABLE IF NOT EXISTS ventas (
     fecha          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     id_usuario     INT NOT NULL,
     id_cliente     INT NULL,
-    metodo_pago    ENUM('Efectivo','Tarjeta') NOT NULL,
+    id_metodo_pago INT NOT NULL,
     total          DECIMAL(10,2) NOT NULL,
     monto_recibido DECIMAL(10,2) NOT NULL,
     cambio         DECIMAL(10,2) NOT NULL DEFAULT 0,
     estado         ENUM('Completada','Anulada') NOT NULL DEFAULT 'Completada',
     INDEX idx_ventas_fecha (fecha),
-    FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario),
-    FOREIGN KEY (id_cliente) REFERENCES clientes(id_cliente)
+    FOREIGN KEY (id_usuario)     REFERENCES usuarios(id_usuario),
+    FOREIGN KEY (id_cliente)     REFERENCES clientes(id_cliente),
+    FOREIGN KEY (id_metodo_pago) REFERENCES metodos_pago(id_metodo_pago)
 );
 
 CREATE TABLE IF NOT EXISTS detalle_ventas (

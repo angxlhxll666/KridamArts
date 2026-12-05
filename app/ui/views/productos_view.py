@@ -128,13 +128,14 @@ class ProductosView(ctk.CTkFrame):
             actual = self.form.producto
             if actual is None:
                 id_producto = crear_producto(
-                    d["nombre"], d["precio"], d["id_categoria"], imagen=d["imagen"])
+                    d["nombre"], d["precio"], d["id_categoria"],
+                    descripcion=d["descripcion"], imagen=d["imagen"], costo=d["costo"])
             else:
                 id_producto = actual.id
                 actualizar_producto(
                     id_producto, d["nombre"], d["precio"], d["id_categoria"],
-                    descripcion=actual.descripcion, imagen=d["imagen"],
-                    id_artesano=actual.id_artesano)
+                    descripcion=d["descripcion"], imagen=d["imagen"],
+                    id_artesano=actual.id_artesano, costo=d["costo"])
             fijar_existencias(id_producto, d["stock"])
             guardar_codigo_barras(id_producto, d["codigo"])
         except ValueError as e:

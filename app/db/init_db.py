@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 
@@ -17,10 +18,12 @@ def ejecutar_archivo(cursor, ruta):
     return len(sentencias)
 
 
-def inicializar(con_datos=True):
+def inicializar(con_datos=True, reiniciar=False):
     conn = get_connection(con_base_datos=False)
     try:
         cur = conn.cursor()
+        if reiniciar:
+            cur.execute(f"DROP DATABASE IF EXISTS `{os.getenv('DB_NAME', 'kridamarts')}`")
         del_esquema = ejecutar_archivo(cur, CARPETA / "schema.sql")
         de_datos = ejecutar_archivo(cur, CARPETA / "seed.sql") if con_datos else 0
         conn.commit()
@@ -32,7 +35,8 @@ def inicializar(con_datos=True):
 
 def main():
     con_datos = "--sin-datos" not in sys.argv
-    esquema, datos = inicializar(con_datos)
+    reiniciar = "--reiniciar" in sys.argv
+    esquema, datos = inicializar(con_datos, reiniciar)
     print(f"Base de datos lista: {esquema} sentencias de esquema y {datos} de datos de prueba.")
 
 

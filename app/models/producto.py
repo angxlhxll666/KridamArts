@@ -14,6 +14,7 @@ class Producto:
     id_artesano: int | None = None
     existencias: int = 0
     activo: bool = True
+    costo: Decimal = Decimal("0.00")
 
     @property
     def agotado(self) -> bool:

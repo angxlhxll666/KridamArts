@@ -3,8 +3,9 @@ from datetime import datetime
 from decimal import Decimal
 
 METODO_EFECTIVO = "Efectivo"
+METODO_TRANSFERENCIA = "Transferencia"
 METODO_TARJETA = "Tarjeta"
-METODOS_PAGO = (METODO_EFECTIVO, METODO_TARJETA)
+METODOS_PAGO = (METODO_EFECTIVO, METODO_TRANSFERENCIA, METODO_TARJETA)
 
 
 @dataclass

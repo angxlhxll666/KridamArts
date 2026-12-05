@@ -43,7 +43,7 @@ def cobrar(carrito: Carrito, usuario: Usuario, metodo_pago: str,
             raise ValueError("Captura el monto recibido.")
         recibido = _a_dinero(monto_recibido)
         cambio = calcular_cambio(total, recibido)
-    else:                                   # tarjeta: se cobra exacto
+    else:                                   # transferencia o tarjeta: se cobra exacto
         recibido, cambio = total, Decimal("0.00")
 
     conn = get_connection()
@@ -55,8 +55,10 @@ def cobrar(carrito: Carrito, usuario: Usuario, metodo_pago: str,
         #    si dos cajas cobran al mismo tiempo).
         for l in carrito.lineas:
             cur.execute(
-                "SELECT p.precio, p.activo, COALESCE(i.cantidad, 0) AS cantidad "
-                "FROM productos p LEFT JOIN inventario i ON i.id_producto = p.id_producto "
+                "SELECT d.precio, p.activo, COALESCE(i.cantidad, 0) AS cantidad "
+                "FROM productos p "
+                "JOIN detalle_producto d ON d.id_producto = p.id_producto "
+                "LEFT JOIN inventario i ON i.id_producto = p.id_producto "
                 "WHERE p.id_producto = %s FOR UPDATE", (l.id_producto,))
             fila = cur.fetchone()
             if fila is None or not fila["activo"]:
@@ -71,8 +73,9 @@ def cobrar(carrito: Carrito, usuario: Usuario, metodo_pago: str,
 
         # 2) Guardar la venta y su detalle
         cur.execute(
-            "INSERT INTO ventas (id_usuario, metodo_pago, total, monto_recibido, cambio, estado) "
-            "VALUES (%s, %s, %s, %s, %s, 'Completada')",
+            "INSERT INTO ventas (id_usuario, id_metodo_pago, total, monto_recibido, cambio, estado) "
+            "VALUES (%s, (SELECT id_metodo_pago FROM metodos_pago WHERE descripcion = %s), "
+            "%s, %s, %s, 'Completada')",
             (usuario.id, metodo_pago, total, recibido, cambio))
         id_venta = cur.lastrowid
         for l in carrito.lineas:
@@ -100,8 +103,9 @@ def obtener_venta(id_venta: int) -> Venta | None:
     """Venta con su detalle: es lo que necesita el recibo (HU-10)."""
     f = ejecutar(
         "SELECT v.id_venta, v.fecha, v.id_usuario, u.nombre_usuario AS vendedor, "
-        "v.metodo_pago, v.total, v.monto_recibido, v.cambio, v.estado "
+        "m.descripcion AS metodo_pago, v.total, v.monto_recibido, v.cambio, v.estado "
         "FROM ventas v JOIN usuarios u ON u.id_usuario = v.id_usuario "
+        "JOIN metodos_pago m ON m.id_metodo_pago = v.id_metodo_pago "
         "WHERE v.id_venta = %s", (id_venta,), uno=True)
     if f is None:
         return None

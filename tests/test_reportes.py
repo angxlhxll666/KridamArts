@@ -34,6 +34,15 @@ def test_corte_de_caja_suma_por_metodo_de_pago():
     assert c["total"] == Decimal("800.50")
 
 
+def test_corte_de_caja_incluye_transferencias():
+    filas = [{"metodo_pago": "Transferencia", "n": 1, "total": Decimal("200.00")},
+             {"metodo_pago": "Efectivo", "n": 1, "total": Decimal("100.00")}]
+    with patch.object(r, "ejecutar", return_value=filas):
+        c = r.corte_de_caja(date(2026, 11, 30))
+    assert c["transferencia"] == Decimal("200.00")
+    assert c["total"] == Decimal("300.00")
+
+
 def test_corte_de_caja_sin_ventas_da_ceros():
     with patch.object(r, "ejecutar", return_value=[]):
         c = r.corte_de_caja(date(2026, 11, 30))
@@ -56,3 +65,48 @@ def test_ventas_por_dia_rellena_con_ceros():
         datos = r.ventas_por_dia(7, hoy)
     assert len(datos) == 7 and datos[0] == (hoy - timedelta(days=6), Decimal("0.00"))
     assert datos[-1] == (hoy, Decimal("80.5"))
+
+
+def test_estado_de_stock():
+    assert r.estado_stock(0, 2) == "Agotado"
+    assert r.estado_stock(2, 2) == "Stock bajo"
+    assert r.estado_stock(3, 2) == "Disponible"
+
+
+def test_reporte_inventario_calcula_valores_y_estado():
+    filas = [{"codigo_barras": None, "nombre": "Jarra", "categoria": "Barro",
+              "artesano": "", "existencias": 4, "stock_minimo": 2,
+              "costo": Decimal("60.00"), "precio": Decimal("120.00")},
+             {"codigo_barras": "750", "nombre": "Plato", "categoria": "Barro",
+              "artesano": "Lucía", "existencias": 0, "stock_minimo": 2,
+              "costo": Decimal("10.00"), "precio": Decimal("20.00")}]
+    with patch.object(r, "ejecutar", return_value=filas):
+        res = r.reporte_inventario()
+    assert res[0]["codigo_barras"] == "" and res[0]["estado"] == "Disponible"
+    assert res[0]["valor_costo"] == Decimal("240.00")
+    assert res[0]["valor_venta"] == Decimal("480.00")
+    assert res[1]["estado"] == "Agotado"
+
+
+def test_mas_vendidos_numera_y_valida_rango():
+    filas = [{"nombre": "Jarra", "categoria": "Barro", "piezas": 5, "ingresos": 600},
+             {"nombre": "Plato", "categoria": "Barro", "piezas": 2, "ingresos": 40}]
+    with patch.object(r, "ejecutar", return_value=filas) as ej:
+        res = r.productos_mas_vendidos(date(2026, 11, 1), date(2026, 11, 30), 5)
+    assert [f["posicion"] for f in res] == [1, 2]
+    assert ej.call_args[0][1] == (date(2026, 11, 1), date(2026, 12, 1), 5)
+    with pytest.raises(ValueError):
+        r.productos_mas_vendidos(date(2026, 12, 2), date(2026, 12, 1))
+
+
+def test_exportar_csv_escribe_encabezados_y_valores(tmp_path):
+    from app.services.exportar import exportar_csv
+    ruta = tmp_path / "reporte.csv"
+    n = exportar_csv(ruta, (("nombre", "Producto"), ("precio", "Precio"),
+                            ("fecha", "Fecha")),
+                     [{"nombre": "Jarrón", "precio": Decimal("120"),
+                       "fecha": datetime(2026, 12, 1, 10, 30)}])
+    lineas = ruta.read_text(encoding="utf-8-sig").splitlines()
+    assert n == 1
+    assert lineas[0] == "Producto,Precio,Fecha"
+    assert lineas[1] == "Jarrón,120.00,2026-12-01 10:30"

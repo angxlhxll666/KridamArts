@@ -28,6 +28,7 @@ class ProductoForm(ctk.CTkFrame):
         cuerpo.pack(fill="x", padx=16)
 
         self.nombre = campo_texto(cuerpo, "Nombre", width=258)
+        self.descripcion = campo_texto(cuerpo, "Descripción", width=258)
         self.categoria = campo_lista(cuerpo, "Categoría", [""], width=258)
 
         fila = ctk.CTkFrame(cuerpo, fg_color="transparent")
@@ -37,8 +38,9 @@ class ProductoForm(ctk.CTkFrame):
         izq.grid(row=0, column=0, sticky="ew", padx=(0, 6))
         der = ctk.CTkFrame(fila, fg_color="transparent")
         der.grid(row=0, column=1, sticky="ew", padx=(6, 0))
-        self.precio = campo_texto(izq, "Precio", "$", width=126)
-        self.stock = campo_texto(der, "Stock", "0", width=126)
+        self.costo = campo_texto(izq, "Costo", "$", width=126)
+        self.precio = campo_texto(der, "Precio", "$", width=126)
+        self.stock = campo_texto(cuerpo, "Stock", "0", width=258)
 
         self.codigo = campo_texto(cuerpo, "Código de barras", width=258)
 
@@ -86,7 +88,8 @@ class ProductoForm(ctk.CTkFrame):
         self.producto = None
         self.imagen = None
         self.titulo.configure(text="Alta de producto")
-        for caja in (self.nombre, self.precio, self.stock, self.codigo):
+        for caja in (self.nombre, self.descripcion, self.costo, self.precio, self.stock,
+                     self.codigo):
             caja.delete(0, "end")
         nombres = list(self._ids) or [""]
         self.categoria.set(nombres[0])
@@ -100,7 +103,9 @@ class ProductoForm(ctk.CTkFrame):
         self.imagen = producto.imagen
         self.titulo.configure(text="Edición de producto")
         self.nombre.insert(0, producto.nombre)
+        self.descripcion.insert(0, producto.descripcion)
         self.categoria.set(producto.categoria)
+        self.costo.insert(0, f"{producto.costo:.2f}")
         self.precio.insert(0, f"{producto.precio:.2f}")
         self.stock.insert(0, str(producto.existencias))
         self.codigo.insert(0, codigo)
@@ -118,6 +123,8 @@ class ProductoForm(ctk.CTkFrame):
             raise ValueError("El stock no puede ser negativo.")
         return {
             "nombre": self.nombre.get(),
+            "descripcion": self.descripcion.get(),
+            "costo": self.costo.get(),
             "precio": self.precio.get(),
             "id_categoria": self._ids.get(self.categoria.get()),
             "stock": stock,
