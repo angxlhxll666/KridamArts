@@ -205,7 +205,7 @@ class VenderView(ctk.CTkFrame):
         else:
             self.recibido.delete(0, "end")
             self.recibido.configure(state="disabled")
-            self.lbl_cambio.configure(text="Con tarjeta se cobra el total exacto.",
+            self.lbl_cambio.configure(text="Con este método se cobra el total exacto.",
                                       text_color=theme.TEXTO_SUAVE)
 
     def _actualizar_cambio(self):

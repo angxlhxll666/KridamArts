@@ -34,6 +34,15 @@ def test_corte_de_caja_suma_por_metodo_de_pago():
     assert c["total"] == Decimal("800.50")
 
 
+def test_corte_de_caja_incluye_transferencias():
+    filas = [{"metodo_pago": "Transferencia", "n": 1, "total": Decimal("200.00")},
+             {"metodo_pago": "Efectivo", "n": 1, "total": Decimal("100.00")}]
+    with patch.object(r, "ejecutar", return_value=filas):
+        c = r.corte_de_caja(date(2026, 11, 30))
+    assert c["transferencia"] == Decimal("200.00")
+    assert c["total"] == Decimal("300.00")
+
+
 def test_corte_de_caja_sin_ventas_da_ceros():
     with patch.object(r, "ejecutar", return_value=[]):
         c = r.corte_de_caja(date(2026, 11, 30))

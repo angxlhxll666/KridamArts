@@ -2,8 +2,9 @@ from unittest.mock import MagicMock, patch
 
 from app.db import init_db
 
-TABLAS = ("categorias", "artesanos", "clientes", "usuarios", "productos",
-          "inventario", "ventas", "detalle_ventas")
+TABLAS = ("categorias", "comunidades", "artesanos", "clientes", "usuarios",
+          "metodos_pago", "productos", "detalle_producto", "inventario", "ventas",
+          "detalle_ventas")
 
 
 def test_separar_sentencias_ignora_vacias():
@@ -33,6 +34,16 @@ def test_inicializar_ejecuta_esquema_y_datos_y_cierra():
     assert esquema > 0 and datos > 0
     conn.commit.assert_called_once()
     conn.close.assert_called_once()
+
+
+def test_reiniciar_borra_la_base_antes_de_crearla():
+    conn, cur = MagicMock(), MagicMock()
+    conn.cursor.return_value = cur
+    with patch.object(init_db, "get_connection", return_value=conn):
+        esquema, datos = init_db.inicializar(reiniciar=True)
+    primera = cur.execute.call_args_list[0][0][0]
+    assert primera.startswith("DROP DATABASE IF EXISTS")
+    assert cur.execute.call_count == esquema + datos + 1
 
 
 def test_inicializar_sin_datos_no_carga_seed():

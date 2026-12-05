@@ -16,9 +16,11 @@ STOCK_MINIMO_POR_DEFECTO = 2
 def detalle_inventario() -> dict[int, dict]:
     """{id_producto: {'codigo_barras': str, 'stock_minimo': int}} de todos los productos."""
     filas = ejecutar(
-        "SELECT p.id_producto, p.codigo_barras, "
+        "SELECT p.id_producto, d.codigo_barras, "
         "COALESCE(i.stock_minimo, %s) AS stock_minimo "
-        "FROM productos p LEFT JOIN inventario i ON i.id_producto = p.id_producto",
+        "FROM productos p "
+        "LEFT JOIN detalle_producto d ON d.id_producto = p.id_producto "
+        "LEFT JOIN inventario i ON i.id_producto = p.id_producto",
         (STOCK_MINIMO_POR_DEFECTO,), todos=True)
     return {
         f["id_producto"]: {
@@ -35,7 +37,9 @@ def buscar_por_codigo(codigo: str) -> Producto | None:
     if not codigo:
         return None
     fila = ejecutar(
-        "SELECT id_producto FROM productos WHERE codigo_barras = %s AND activo = 1",
+        "SELECT p.id_producto FROM productos p "
+        "JOIN detalle_producto d ON d.id_producto = p.id_producto "
+        "WHERE d.codigo_barras = %s AND p.activo = 1",
         (codigo,), uno=True)
     return obtener_producto(fila["id_producto"]) if fila else None
 
@@ -43,7 +47,7 @@ def buscar_por_codigo(codigo: str) -> Producto | None:
 def guardar_codigo_barras(id_producto: int, codigo: str) -> None:
     codigo = (codigo or "").strip() or None
     try:
-        ejecutar("UPDATE productos SET codigo_barras = %s WHERE id_producto = %s",
+        ejecutar("UPDATE detalle_producto SET codigo_barras = %s WHERE id_producto = %s",
                  (codigo, id_producto), escribir=True)
     except IntegrityError:
         raise ValueError("Ese código de barras ya está asignado a otro producto.") from None

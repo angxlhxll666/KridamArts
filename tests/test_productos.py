@@ -7,7 +7,7 @@ from app.services import producto_service as p
 
 
 def fila_producto(**kw):
-    base = {"id_producto": 1, "nombre": "Jarrón", "descripcion": None, "precio": "250.00",
+    base = {"id_producto": 1, "nombre": "Jarrón", "descripcion": None, "precio": "250.00", "costo": "120.00",
             "imagen": None, "id_categoria": 2, "categoria": "Barro", "id_artesano": None,
             "activo": 1, "existencias": 4}
     base.update(kw)
@@ -22,11 +22,37 @@ def test_precio_y_nombre_se_validan():
 
 
 def test_crear_producto_guarda_y_crea_inventario():
-    with patch.object(p, "ejecutar", side_effect=[9, 1]) as ej:
-        assert p.crear_producto("  Jarrón ", "250.5", 2) == 9
+    with patch.object(p, "ejecutar", side_effect=[9, 0, 1]) as ej:
+        assert p.crear_producto("  Jarrón ", "250.5", 2, costo="120") == 9
     sql1, params1 = ej.call_args_list[0][0]
-    assert "%s" in sql1 and params1[0] == "Jarrón" and params1[2] == Decimal("250.50")
-    assert "inventario" in ej.call_args_list[1][0][0]
+    assert "%s" in sql1 and params1[0] == "Jarrón"
+    sql2, params2 = ej.call_args_list[1][0]
+    assert "detalle_producto" in sql2
+    assert params2[:3] == (9, Decimal("120.00"), Decimal("250.50"))
+    assert "inventario" in ej.call_args_list[2][0][0]
+
+
+def test_costo_invalido_se_rechaza():
+    for malo in ("abc", -1, "nan"):
+        with pytest.raises(ValueError, match="costo"):
+            p.crear_producto("A", 10, 1, costo=malo)
+
+
+def test_si_falla_el_detalle_se_borra_el_producto():
+    def falso(sql, params=(), **kw):
+        if sql.startswith("INSERT INTO detalle_producto"):
+            raise p.IntegrityError("fk")
+        return 9
+
+    with patch.object(p, "ejecutar", side_effect=falso) as ej:
+        with pytest.raises(ValueError, match="artesano"):
+            p.crear_producto("A", 10, 1, id_artesano=99)
+    assert ej.call_args_list[-1][0][0].startswith("DELETE FROM productos")
+
+
+def test_listar_incluye_costo():
+    with patch.object(p, "ejecutar", return_value=[fila_producto()]):
+        assert p.listar_productos()[0].costo == Decimal("120.00")
 
 
 def test_categoria_duplicada():

@@ -28,6 +28,7 @@ def texto_corte(c: dict) -> str:
         "-" * 32,
         f"Ventas completadas: {c['ventas']}",
         f"Efectivo: {dinero(c['efectivo'])}",
+        f"Transferencia: {dinero(c['transferencia'])}",
         f"Tarjeta: {dinero(c['tarjeta'])}",
         f"TOTAL: {dinero(c['total'])}",
     ])
@@ -80,6 +81,7 @@ class TransaccionesView(ctk.CTkFrame):
 
         self.lbl_corte = {}
         for clave, texto in (("ventas", "Ventas completadas"), ("efectivo", "Efectivo"),
+                             ("transferencia", "Transferencia"),
                              ("tarjeta", "Tarjeta"), ("total", "Total del día")):
             fila = ctk.CTkFrame(der, fg_color="transparent")
             fila.pack(fill="x", padx=16, pady=3)
@@ -164,7 +166,7 @@ class TransaccionesView(ctk.CTkFrame):
             return
         c = self.corte
         self.lbl_corte["ventas"].configure(text=str(c["ventas"]))
-        for clave in ("efectivo", "tarjeta", "total"):
+        for clave in ("efectivo", "transferencia", "tarjeta", "total"):
             self.lbl_corte[clave].configure(text=dinero(c[clave]))
 
     def guardar_corte(self):
