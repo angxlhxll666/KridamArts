@@ -9,7 +9,7 @@ class ProductoCard(ctk.CTkFrame):
     """Tarjeta del catálogo: foto, datos, alerta de stock bajo y botón Editar."""
 
     def __init__(self, master, producto, stock_bajo, on_editar=None):
-        super().__init__(master, fg_color=theme.BLANCO, corner_radius=12,
+        super().__init__(master, fg_color=theme.BLANCO, corner_radius=8,
                          border_width=1, border_color=theme.BORDE)
 
         foto(self, producto.imagen, (140, 60)).pack(padx=12, pady=(12, 6))

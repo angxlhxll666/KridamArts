@@ -2,6 +2,7 @@ import customtkinter as ctk
 
 from app.services.auth_service import sesion
 from app.ui import theme
+from app.ui.components.imagenes import CARPETA_IMAGENES, imagen
 from app.ui.components.widgets import (
     MENSAJE_BD, ErrorBD, boton_primario, entrada, tarjeta,
 )
@@ -21,12 +22,17 @@ class LoginView(ctk.CTkFrame):
         panel = ctk.CTkFrame(self, width=440, corner_radius=0, fg_color=theme.VINO)
         panel.grid(row=0, column=0, sticky="nsew")
         panel.grid_propagate(False)
+        if (CARPETA_IMAGENES / "logo.png").is_file():
+            marco = ctk.CTkFrame(panel, fg_color=theme.BLANCO, corner_radius=12)
+            marco.place(relx=0.5, rely=0.26, anchor="center")
+            ctk.CTkLabel(marco, text="", image=imagen("logo.png", (180, 130), "Logo"),
+                         width=180, height=130).pack(padx=10, pady=10)
         ctk.CTkLabel(panel, text="KridamArts", text_color=theme.BLANCO,
                      font=theme.fuente(36, bold=True),
-                     ).place(relx=0.5, rely=0.44, anchor="center")
+                     ).place(relx=0.5, rely=0.46, anchor="center")
         ctk.CTkLabel(panel, text="Punto de venta para artesanías.",
                      text_color=theme.VINO_CLARO, font=theme.fuente(16),
-                     ).place(relx=0.5, rely=0.52, anchor="center")
+                     ).place(relx=0.5, rely=0.54, anchor="center")
 
         # Zona derecha con la tarjeta de login
         zona = ctk.CTkFrame(self, fg_color=theme.FONDO, corner_radius=0)

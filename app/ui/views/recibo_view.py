@@ -47,8 +47,8 @@ class ReciboView(ctk.CTkFrame):
         interior.pack(padx=24, pady=20)
 
         logo = "logo.png" if (CARPETA_IMAGENES / "logo.png").is_file() else None
-        ctk.CTkLabel(interior, text="", image=imagen(logo, (64, 64), "Logo"),
-                     width=64, height=64).pack()
+        ctk.CTkLabel(interior, text="", image=imagen(logo, (96, 70), "Logo"),
+                     width=96, height=70).pack()
         ctk.CTkLabel(interior, text="KridamArts", text_color=theme.TEXTO,
                      font=theme.fuente(16, bold=True)).pack(pady=(6, 0))
         ctk.CTkLabel(interior, text=f"Recibo No. {venta.folio}",

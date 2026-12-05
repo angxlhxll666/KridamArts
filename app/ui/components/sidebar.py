@@ -1,6 +1,7 @@
 import customtkinter as ctk
 
 from app.ui import theme
+from app.ui.components.imagenes import CARPETA_IMAGENES, imagen
 
 
 class Sidebar(ctk.CTkFrame):
@@ -15,10 +16,17 @@ class Sidebar(ctk.CTkFrame):
         self.pack_propagate(False)
         self.botones = {}
 
+        if (CARPETA_IMAGENES / "logo.png").is_file():
+            marco = ctk.CTkFrame(self, fg_color=theme.BLANCO, corner_radius=10)
+            marco.pack(padx=22, pady=(20, 0))
+            logo = ctk.CTkLabel(marco, text="", image=imagen("logo.png", (120, 87), "Logo"),
+                                width=120, height=87, cursor="hand2")
+            logo.pack(padx=6, pady=6)
+            logo.bind("<Button-1>", lambda e: on_inicio())
         marca = ctk.CTkLabel(
             self, text="KridamArts", text_color=theme.BLANCO,
             font=theme.fuente(20, bold=True), anchor="w", cursor="hand2")
-        marca.pack(fill="x", padx=22, pady=(24, 18))
+        marca.pack(fill="x", padx=22, pady=(12, 18))
         marca.bind("<Button-1>", lambda e: on_inicio())
 
         for clave, texto in opciones:

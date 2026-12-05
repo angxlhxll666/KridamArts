@@ -18,7 +18,7 @@ from app.ui.components.widgets import (
 )
 
 TODAS = "Todas las categorías"
-PAGINA = 24
+PAGINA = 12
 ESPERA_BUSQUEDA_MS = 350
 
 
