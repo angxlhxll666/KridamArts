@@ -16,7 +16,7 @@ from app.ui.components.widgets import (
 class VenderView(ctk.CTkFrame):
     """Vender (HU07 a HU10): código de barras o selección por foto, carrito y cobro."""
 
-    limite = 30
+    limite = 15
     _espera = None
 
     def __init__(self, master, app):
@@ -119,13 +119,13 @@ class VenderView(ctk.CTkFrame):
         super().destroy()
 
     def _mostrar_mas(self):
-        self.limite += 30
+        self.limite += 15
         self.cargar_productos()
 
     def cargar_productos(self, reiniciar=False):
         self._espera = None
         if reiniciar:
-            self.limite = 30
+            self.limite = 15
         for w in self.tiles.winfo_children():
             w.destroy()
         try:
