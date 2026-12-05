@@ -38,26 +38,28 @@ def titulo(padre, texto):
 
 
 def boton_primario(padre, texto, comando=None, **kwargs):
-    return ctk.CTkButton(
-        padre, text=texto, command=comando, height=44, corner_radius=8,
-        fg_color=theme.CAFE, hover_color=theme.CAFE_HOVER,
-        text_color=theme.BLANCO, font=theme.fuente(14, bold=True), **kwargs)
+    opciones = dict(
+        height=44, corner_radius=8, fg_color=theme.CAFE, hover_color=theme.CAFE_HOVER,
+        text_color=theme.BLANCO, font=theme.fuente(14, bold=True))
+    opciones.update(kwargs)
+    return ctk.CTkButton(padre, text=texto, command=comando, **opciones)
 
 
 def boton_secundario(padre, texto, comando=None, **kwargs):
-    return ctk.CTkButton(
-        padre, text=texto, command=comando, height=44, corner_radius=8,
-        fg_color=theme.BLANCO, hover_color=theme.FONDO,
+    opciones = dict(
+        height=44, corner_radius=8, fg_color=theme.BLANCO, hover_color=theme.FONDO,
         text_color=theme.ACENTO_SECUNDARIO, border_width=1,
-        border_color=theme.ACENTO_SECUNDARIO,
-        font=theme.fuente(14, bold=True), **kwargs)
+        border_color=theme.ACENTO_SECUNDARIO, font=theme.fuente(14, bold=True))
+    opciones.update(kwargs)
+    return ctk.CTkButton(padre, text=texto, command=comando, **opciones)
 
 
 def entrada(padre, placeholder="", **kwargs):
-    return ctk.CTkEntry(
-        padre, height=44, corner_radius=8, placeholder_text=placeholder,
-        fg_color=theme.BLANCO, border_color=theme.BORDE_CAMPO,
-        text_color=theme.TEXTO, font=theme.fuente(14), **kwargs)
+    opciones = dict(
+        height=44, corner_radius=8, fg_color=theme.BLANCO,
+        border_color=theme.BORDE_CAMPO, text_color=theme.TEXTO, font=theme.fuente(14))
+    opciones.update(kwargs)
+    return ctk.CTkEntry(padre, placeholder_text=placeholder, **opciones)
 
 
 def lista(padre, valores, **kwargs):
