@@ -18,10 +18,14 @@ def test_listar_ventas_incluye_el_dia_final_y_convierte_tipos():
     fila = {"id_venta": 7, "fecha": datetime(2026, 11, 30, 14, 5), "vendedor": "ana",
             "metodo_pago": "Efectivo", "total": 1090.0, "estado": "Completada",
             "articulos": 3}
-    with patch.object(r, "ejecutar", return_value=[fila]) as ej:
+    lineas = [{"id_venta": 7, "cantidad": 2, "producto": "Jarra"},
+              {"id_venta": 7, "cantidad": 1, "producto": "Tapete"}]
+    with patch.object(r, "ejecutar", return_value=[fila]) as ej, \
+            patch.object(r, "detalle_de_ventas", return_value=lineas):
         ventas = r.listar_ventas(date(2026, 11, 30), date(2026, 11, 30))
     assert ej.call_args[0][1] == (date(2026, 11, 30), date(2026, 12, 1))
     assert ventas[0]["total"] == Decimal("1090.0") and ventas[0]["articulos"] == 3
+    assert ventas[0]["productos"] == "2 x Jarra; 1 x Tapete"
 
 
 def test_corte_de_caja_suma_por_metodo_de_pago():

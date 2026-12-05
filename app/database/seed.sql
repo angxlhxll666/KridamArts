@@ -32,17 +32,19 @@ INSERT IGNORE INTO metodos_pago (id_metodo_pago, descripcion) VALUES (2, 'Transf
 
 INSERT IGNORE INTO metodos_pago (id_metodo_pago, descripcion) VALUES (3, 'Tarjeta');
 
-INSERT INTO artesanos (nombre, telefono, pais, id_comunidad) SELECT 'Rosa Hernández', '7711234567', 'México', c.id_comunidad FROM comunidades c WHERE c.nombre = 'Ixmiquilpan' AND NOT EXISTS (SELECT 1 FROM artesanos WHERE nombre = 'Rosa Hernández');
+INSERT IGNORE INTO paises (id_pais, nombre) VALUES (1, 'México');
 
-INSERT INTO artesanos (nombre, telefono, pais, id_comunidad) SELECT 'Miguel Cruz', '7712345678', 'México', c.id_comunidad FROM comunidades c WHERE c.nombre = 'Actopan' AND NOT EXISTS (SELECT 1 FROM artesanos WHERE nombre = 'Miguel Cruz');
+INSERT INTO artesanos (nombre, telefono, id_pais, id_comunidad) SELECT 'Rosa Hernández', '7711234567', 1, c.id_comunidad FROM comunidades c WHERE c.nombre = 'Ixmiquilpan' AND NOT EXISTS (SELECT 1 FROM artesanos WHERE nombre = 'Rosa Hernández');
 
-INSERT INTO artesanos (nombre, telefono, pais, id_comunidad) SELECT 'Lucía Ramírez', '7713456789', 'México', c.id_comunidad FROM comunidades c WHERE c.nombre = 'Tulancingo' AND NOT EXISTS (SELECT 1 FROM artesanos WHERE nombre = 'Lucía Ramírez');
+INSERT INTO artesanos (nombre, telefono, id_pais, id_comunidad) SELECT 'Miguel Cruz', '7712345678', 1, c.id_comunidad FROM comunidades c WHERE c.nombre = 'Actopan' AND NOT EXISTS (SELECT 1 FROM artesanos WHERE nombre = 'Miguel Cruz');
 
-INSERT INTO artesanos (nombre, telefono, pais, id_comunidad) SELECT 'Ana Torres', '7714567801', 'México', c.id_comunidad FROM comunidades c WHERE c.nombre = 'Huejutla de Reyes' AND NOT EXISTS (SELECT 1 FROM artesanos WHERE nombre = 'Ana Torres');
+INSERT INTO artesanos (nombre, telefono, id_pais, id_comunidad) SELECT 'Lucía Ramírez', '7713456789', 1, c.id_comunidad FROM comunidades c WHERE c.nombre = 'Tulancingo' AND NOT EXISTS (SELECT 1 FROM artesanos WHERE nombre = 'Lucía Ramírez');
 
-INSERT INTO artesanos (nombre, telefono, pais, id_comunidad) SELECT 'Pedro Vargas', '7715678012', 'México', c.id_comunidad FROM comunidades c WHERE c.nombre = 'Cardonal' AND NOT EXISTS (SELECT 1 FROM artesanos WHERE nombre = 'Pedro Vargas');
+INSERT INTO artesanos (nombre, telefono, id_pais, id_comunidad) SELECT 'Ana Torres', '7714567801', 1, c.id_comunidad FROM comunidades c WHERE c.nombre = 'Huejutla de Reyes' AND NOT EXISTS (SELECT 1 FROM artesanos WHERE nombre = 'Ana Torres');
 
-INSERT INTO artesanos (nombre, telefono, pais, id_comunidad) SELECT 'Elena Soto', '7716789123', 'México', c.id_comunidad FROM comunidades c WHERE c.nombre = 'Tenango de Doria' AND NOT EXISTS (SELECT 1 FROM artesanos WHERE nombre = 'Elena Soto');
+INSERT INTO artesanos (nombre, telefono, id_pais, id_comunidad) SELECT 'Pedro Vargas', '7715678012', 1, c.id_comunidad FROM comunidades c WHERE c.nombre = 'Cardonal' AND NOT EXISTS (SELECT 1 FROM artesanos WHERE nombre = 'Pedro Vargas');
+
+INSERT INTO artesanos (nombre, telefono, id_pais, id_comunidad) SELECT 'Elena Soto', '7716789123', 1, c.id_comunidad FROM comunidades c WHERE c.nombre = 'Tenango de Doria' AND NOT EXISTS (SELECT 1 FROM artesanos WHERE nombre = 'Elena Soto');
 
 INSERT INTO productos (nombre, descripcion, id_categoria) SELECT 'Alebrije mediano', 'Figura de madera pintada a mano', c.id_categoria FROM categorias c WHERE c.nombre = 'Madera tallada' AND NOT EXISTS (SELECT 1 FROM productos WHERE nombre = 'Alebrije mediano');
 

@@ -5,8 +5,8 @@ import customtkinter as ctk
 
 from app.services.exportar import exportar_csv
 from app.services.reporte_service import (
-    COLUMNAS_INVENTARIO, COLUMNAS_MAS_VENDIDOS, COLUMNAS_VENTAS, corte_de_caja,
-    listar_ventas, productos_mas_vendidos, reporte_inventario,
+    COLUMNAS_DETALLE_VENTAS, COLUMNAS_INVENTARIO, COLUMNAS_MAS_VENDIDOS,
+    COLUMNAS_VENTAS, corte_de_caja, detalle_de_ventas, listar_ventas, productos_mas_vendidos, reporte_inventario,
 )
 from app.services.venta_service import obtener_venta
 from app.ui import theme
@@ -104,6 +104,8 @@ class TransaccionesView(ctk.CTkFrame):
                      font=theme.fuente(16, bold=True), anchor="w",
                      ).pack(fill="x", padx=16, pady=(18, 4))
         boton_secundario(der, "Historial de ventas", self.exportar_historial).pack(
+            fill="x", padx=16, pady=(0, 6))
+        boton_secundario(der, "Detalle de ventas", self.exportar_detalle).pack(
             fill="x", padx=16, pady=(0, 6))
         boton_secundario(der, "Inventario actual", self.exportar_inventario).pack(
             fill="x", padx=16, pady=(0, 6))
@@ -229,6 +231,10 @@ class TransaccionesView(ctk.CTkFrame):
     def exportar_historial(self):
         self._exportar("historial_ventas", COLUMNAS_VENTAS,
                        lambda: listar_ventas(*self._rango()))
+
+    def exportar_detalle(self):
+        self._exportar("detalle_ventas", COLUMNAS_DETALLE_VENTAS,
+                       lambda: detalle_de_ventas(*self._rango()))
 
     def exportar_inventario(self):
         self._exportar("inventario", COLUMNAS_INVENTARIO, reporte_inventario)

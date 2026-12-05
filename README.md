@@ -67,3 +67,11 @@ tests/        pruebas automáticas
 - Luis Angel Garcia Orobio
 - Esneyder Sebastian Ballato Proa
 - Damodar Jesus Rosales Calsin
+
+## Contraseña de MySQL (archivo .env)
+
+Copia `.env.example` como `.env` en la carpeta del proyecto y escribe tu contraseña en `DB_PASSWORD`. El archivo `.env` no se sube a GitHub.
+
+## Ver la base de datos en MySQL Workbench
+
+Database > Reverse Engineer (Ctrl+R), conectarse, elegir la base `kridamarts` y terminar el asistente para obtener el diagrama EER.

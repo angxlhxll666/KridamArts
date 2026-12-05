@@ -73,16 +73,16 @@ def cobrar(carrito: Carrito, usuario: Usuario, metodo_pago: str,
 
         # 2) Guardar la venta y su detalle
         cur.execute(
-            "INSERT INTO ventas (id_usuario, id_metodo_pago, total, monto_recibido, cambio, estado) "
+            "INSERT INTO ventas (id_usuario, id_metodo_pago, monto_recibido, estado) "
             "VALUES (%s, (SELECT id_metodo_pago FROM metodos_pago WHERE descripcion = %s), "
-            "%s, %s, %s, 'Completada')",
-            (usuario.id, metodo_pago, total, recibido, cambio))
+            "%s, 'Completada')",
+            (usuario.id, metodo_pago, recibido))
         id_venta = cur.lastrowid
         for l in carrito.lineas:
             cur.execute(
                 "INSERT INTO detalle_ventas (id_venta, id_producto, cantidad, "
-                "precio_unitario, subtotal) VALUES (%s, %s, %s, %s, %s)",
-                (id_venta, l.id_producto, l.cantidad, l.precio_unitario, l.subtotal))
+                "precio_unitario) VALUES (%s, %s, %s, %s)",
+                (id_venta, l.id_producto, l.cantidad, l.precio_unitario))
             # 3) Descontar inventario (HU-09)
             cur.execute(
                 "UPDATE inventario SET cantidad = cantidad - %s WHERE id_producto = %s",
@@ -104,14 +104,14 @@ def obtener_venta(id_venta: int) -> Venta | None:
     f = ejecutar(
         "SELECT v.id_venta, v.fecha, v.id_usuario, u.nombre_usuario AS vendedor, "
         "m.descripcion AS metodo_pago, v.total, v.monto_recibido, v.cambio, v.estado "
-        "FROM ventas v JOIN usuarios u ON u.id_usuario = v.id_usuario "
+        "FROM v_ventas v JOIN usuarios u ON u.id_usuario = v.id_usuario "
         "JOIN metodos_pago m ON m.id_metodo_pago = v.id_metodo_pago "
         "WHERE v.id_venta = %s", (id_venta,), uno=True)
     if f is None:
         return None
     filas = ejecutar(
-        "SELECT d.id_producto, p.nombre, d.cantidad, d.precio_unitario, d.subtotal "
-        "FROM detalle_ventas d JOIN productos p ON p.id_producto = d.id_producto "
+        "SELECT d.id_producto, d.producto AS nombre, d.cantidad, d.precio_unitario, d.subtotal "
+        "FROM v_detalle_ventas d "
         "WHERE d.id_venta = %s ORDER BY d.id_detalle", (id_venta,), todos=True)
     return Venta(
         id=f["id_venta"], fecha=f["fecha"], id_usuario=f["id_usuario"],
